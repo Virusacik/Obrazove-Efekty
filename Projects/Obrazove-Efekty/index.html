@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEON FX LAB — Cyberpunk Image Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#05030d;
+    --bg-1:#0a0820;
+    --bg-2:#120e2e;
+    --panel:rgba(18,14,46,0.65);
+    --panel-2:rgba(28,22,68,0.55);
+    --border:rgba(140,90,255,0.25);
+    --border-hot:rgba(255,40,180,0.55);
+    --text:#e8e6ff;
+    --muted:#8a85b8;
+    --neon-pink:#ff2d95;
+    --neon-cyan:#00f0ff;
+    --neon-purple:#a855ff;
+    --neon-green:#39ff9b;
+    --neon-yellow:#ffd84a;
+    --grad-hero:linear-gradient(135deg,#ff2d95 0%,#a855ff 50%,#00f0ff 100%);
+    --grad-panel:linear-gradient(180deg,rgba(168,85,255,0.08),rgba(0,240,255,0.04));
+    --shadow-neon:0 0 24px rgba(255,45,149,0.35),0 0 48px rgba(168,85,255,0.25);
+    --shadow-cyan:0 0 24px rgba(0,240,255,0.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    background:var(--bg-0);
+    color:var(--text);
+    overflow-x:hidden;
+    min-height:100vh;
+    position:relative;
+  }
+  /* Animated background */
+  body::before{
+    content:'';position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(255,45,149,0.18), transparent 60%),
+      radial-gradient(1000px 500px at 90% 0%, rgba(0,240,255,0.15), transparent 60%),
+      radial-gradient(900px 700px at 50% 110%, rgba(168,85,255,0.20), transparent 60%),
+      var(--bg-0);
+  }
+  body::after{
+    content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(168,85,255,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168,85,255,0.07) 1px, transparent 1px);
+    background-size:48px 48px;
+    mask-image:radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+  @keyframes float-orb{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.1)}}
+  .orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:0.35;z-index:-1;pointer-events:none;animation:float-orb 14s ease-in-out infinite}
+  .orb.a{width:400px;height:400px;background:var(--neon-pink);top:-100px;left:-100px}
+  .orb.b{width:500px;height:500px;background:var(--neon-cyan);bottom:-150px;right:-100px;animation-delay:-7s}
+
+  /* Top bar */
+  header{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(16px) saturate(180%);
+    background:rgba(5,3,13,0.7);
+    border-bottom:1px solid var(--border);
+    padding:14px 28px;
+    display:flex;align-items:center;justify-content:space-between;gap:20px;
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{
+    width:42px;height:42px;border-radius:12px;
+    background:var(--grad-hero);
+    display:grid;place-items:center;
+    box-shadow:var(--shadow-neon);
+    font-family:'Orbitron',sans-serif;font-weight:900;color:#fff;font-size:18px;
+    position:relative;overflow:hidden;
+  }
+  .logo::after{content:'';position:absolute;inset:2px;border-radius:10px;background:rgba(5,3,13,0.4)}
+  .logo span{position:relative;z-index:1}
+  .brand-text h1{
+    font-family:'Orbitron',sans-serif;font-weight:900;font-size:18px;letter-spacing:3px;
+    background:var(--grad-hero);-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand-text p{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .badge{
+    font-family:'JetBrains Mono',monospace;font-size:10px;
+    padding:6px 10px;border-radius:6px;
+    background:rgba(0,240,255,0.1);color:var(--neon-cyan);
+    border:1px solid rgba(0,240,255,0.3);letter-spacing:1px;
+  }
+  .badge.live::before{content:'●';margin-right:6px;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+  .back-btn{
+    text-decoration:none;color:var(--text);
+    padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;
+    background:linear-gradient(135deg,rgba(255,45,149,0.15),rgba(168,85,255,0.15));
+    border:1px solid var(--border-hot);
+    display:inline-flex;align-items:center;gap:8px;
+    transition:all .25s;
+  }
+  .back-btn:hover{box-shadow:var(--shadow-neon);transform:translateY(-1px)}
+
+  /* Layout */
+  .app{
+    display:grid;grid-template-columns:340px 1fr 320px;gap:18px;
+    padding:18px;max-width:1800px;margin:0 auto;
+  }
+  @media(max-width:1200px){.app{grid-template-columns:300px 1fr}}
+  @media(max-width:900px){.app{grid-template-columns:1fr}}
+
+  .panel{
+    background:var(--panel);
+    backdrop-filter:blur(14px);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:18px;
+    position:relative;
+    overflow:hidden;
+  }
+  .panel::before{
+    content:'';position:absolute;inset:0;border-radius:18px;pointer-events:none;
+    background:var(--grad-panel);opacity:0.6;
+  }
+  .panel > *{position:relative}
+  .panel-title{
+    font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:3px;color:var(--neon-cyan);
+    text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;
+  }
+  .panel-title::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--neon-cyan);box-shadow:0 0 8px var(--neon-cyan)}
+
+  /* Stage / Canvas */
+  .stage{
+    min-height:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(168,85,255,0.08), transparent 70%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0 10px, transparent 10px 20px),
+      #08061a;
+    border-radius:14px;padding:24px;position:relative;
+  }
+  .stage canvas{max-width:100%;max-height:65vh;border-radius:8px;box-shadow:0 12px 60px rgba(0,0,0,0.6),0 0 0 1px var(--border)}
+  .drop-hint{text-align:center;padding:60px 30px}
+  .drop-hint .icon{
+    width:84px;height:84px;border-radius:24px;margin:0 auto 18px;
+    background:var(--grad-hero);display:grid;place-items:center;
+    box-shadow:var(--shadow-neon);font-size:36px;
+    animation:float-orb 4s ease-in-out infinite;
+  }
+  .drop-hint h2{font-family:'Orbitron',sans-serif;font-size:22px;letter-spacing:2px;margin-bottom:8px}
+  .drop-hint p{color:var(--muted);font-size:13px;margin-bottom:18px}
+
+  /* Buttons */
+  .btn{
+    cursor:pointer;border:none;outline:none;
+    padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;
+    font-family:inherit;letter-spacing:0.3px;
+    background:rgba(255,255,255,0.05);color:var(--text);
+    border:1px solid var(--border);
+    display:inline-flex;align-items:center;gap:8px;justify-content:center;
+    transition:all .2s;
+  }
+  .btn:hover{background:rgba(255,255,255,0.08);transform:translateY(-1px)}
+  .btn.primary{
+    background:var(--grad-hero);color:#fff;border:none;box-shadow:var(--shadow-neon);
+  }
+  .btn.primary:hover{box-shadow:0 0 32px rgba(255,45,149,0.55),0 0 60px rgba(168,85,255,0.4)}
+  .btn.ghost{background:transparent}
+  .btn.danger{border-color:rgba(255,80,80,0.4);color:#ff8080}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px}
+  .btn.tiny{padding:6px 10px;font-size:11px;border-radius:7px}
+  .btn.icon-only{width:36px;height:36px;padding:0}
+
+  /* Sliders */
+  .slider-group{margin-bottom:14px}
+  .slider-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .slider-head label{font-size:12px;color:var(--text);letter-spacing:0.5px;font-weight:500}
+  .slider-head .val{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--neon-cyan);background:rgba(0,240,255,0.08);padding:2px 7px;border-radius:5px}
+  input[type="range"]{
+    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:5px;
+    background:linear-gradient(90deg,var(--neon-pink),var(--neon-purple),var(--neon-cyan));
+    outline:none;cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:#fff;border:2px solid var(--neon-pink);
+    box-shadow:0 0 12px var(--neon-pink);cursor:pointer;
+  }
+  input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--neon-pink);box-shadow:0 0 12px var(--neon-pink);cursor:pointer}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;background:rgba(0,0,0,0.3);padding:4px;border-radius:10px;margin-bottom:14px}
+  .tab{
+    flex:1;padding:8px;text-align:center;font-size:11px;letter-spacing:1px;text-transform:uppercase;
+    border-radius:7px;cursor:pointer;color:var(--muted);font-weight:600;transition:all .2s;
+    font-family:'Orbitron',sans-serif;
+  }
+  .tab.active{background:var(--grad-hero);color:#fff;box-shadow:0 4px 16px rgba(168,85,255,0.4)}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+
+  /* Presets grid */
+  .preset-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .preset{
+    cursor:pointer;padding:10px 8px;border-radius:10px;
+    background:rgba(255,255,255,0.03);border:1px solid var(--border);
+    text-align:center;font-size:11px;font-weight:600;letter-spacing:1px;
+    text-transform:uppercase;transition:all .2s;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .preset:hover{border-color:var(--neon-pink);background:rgba(255,45,149,0.1);transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,45,149,0.2)}
+  .preset .swatch{height:6px;border-radius:3px;margin-bottom:6px}
+
+  /* Right column */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .stat{
+    padding:10px;border-radius:10px;background:rgba(0,0,0,0.3);border:1px solid var(--border);
+  }
+  .stat .k{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-family:'JetBrains Mono',monospace}
+  .stat .v{font-size:14px;font-weight:700;margin-top:3px;color:var(--neon-cyan);font-family:'JetBrains Mono',monospace}
+
+  .histogram{height:80px;width:100%;border-radius:8px;background:rgba(0,0,0,0.4);border:1px solid var(--border);display:block}
+
+  .layer-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
+  .layer{
+    display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;
+    background:rgba(255,255,255,0.03);border:1px solid var(--border);font-size:12px;
+  }
+  .layer .thumb{width:32px;height:32px;border-radius:6px;background:#222;background-size:cover;background-position:center;border:1px solid var(--border);flex-shrink:0}
+  .layer .info{flex:1;min-width:0}
+  .layer .info .name{font-weight:600;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .layer .info .meta{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+  .layer button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:4px}
+  .layer button:hover{color:var(--neon-pink);background:rgba(255,45,149,0.1)}
+  .layer.active{border-color:var(--neon-pink);box-shadow:0 0 12px rgba(255,45,149,0.2)}
+
+  /* Comparison slider */
+  .compare-wrap{position:relative;display:inline-block;max-width:100%}
+  .compare-wrap .compare-bar{position:absolute;top:0;bottom:0;width:2px;background:var(--neon-cyan);box-shadow:0 0 12px var(--neon-cyan);pointer-events:none}
+  .compare-wrap .compare-bar::after{content:'⇆';position:absolute;top:50%;left:-12px;width:26px;height:26px;border-radius:50%;background:var(--neon-cyan);color:#000;display:grid;place-items:center;font-size:14px;font-weight:bold;transform:translateY(-50%)}
+
+  /* Toast */
+  .toast-container{position:fixed;bottom:24px;right:24px;z-index:100;display:flex;flex-direction:column;gap:8px}
+  .toast{
+    padding:12px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--border-hot);
+    backdrop-filter:blur(14px);box-shadow:var(--shadow-neon);font-size:13px;
+    animation:slideIn .3s ease-out;min-width:200px;
+  }
+  @keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(5,3,13,0.85);backdrop-filter:blur(8px);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{
+    background:var(--panel);border:1px solid var(--border-hot);border-radius:18px;
+    padding:28px;max-width:600px;width:100%;max-height:85vh;overflow-y:auto;
+    box-shadow:0 30px 80px rgba(0,0,0,0.7),var(--shadow-neon);
+  }
+  .modal h2{font-family:'Orbitron',sans-serif;letter-spacing:2px;margin-bottom:14px;background:var(--grad-hero);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .modal h3{font-size:14px;color:var(--neon-cyan);margin:18px 0 8px;letter-spacing:1.5px;text-transform:uppercase;font-family:'Orbitron',sans-serif}
+  .modal p,.modal li{font-size:13px;color:var(--text);line-height:1.7}
+  .modal ul{padding-left:20px}
+  .kbd{font-family:'JetBrains Mono',monospace;background:rgba(0,240,255,0.1);color:var(--neon-cyan);padding:2px 7px;border-radius:5px;border:1px solid rgba(0,240,255,0.2);font-size:11px}
+
+  .select-input,.text-input{
+    width:100%;padding:8px 10px;border-radius:8px;
+    background:rgba(0,0,0,0.4);border:1px solid var(--border);
+    color:var(--text);font-family:inherit;font-size:13px;outline:none;
+  }
+  .select-input:focus,.text-input:focus{border-color:var(--neon-pink)}
+
+  .color-swatches{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .swatch-btn{width:28px;height:28px;border-radius:8px;border:2px solid transparent;cursor:pointer;transition:transform .15s}
+  .swatch-btn:hover{transform:scale(1.15)}
+  .swatch-btn.active{border-color:#fff;box-shadow:0 0 12px currentColor}
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:rgba(0,0,0,0.2)}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(var(--neon-pink),var(--neon-purple));border-radius:4px}
+
+  .footer-bar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 18px;margin-top:12px;border-radius:12px;
+    background:var(--panel);border:1px solid var(--border);
+    font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+<div class="orb a"></div>
+<div class="orb b"></div>
+
+<header>
+  <div class="brand">
+    <div class="logo"><span>FX</span></div>
+    <div class="brand-text">
+      <h1>NEON FX LAB</h1>
+      <p>Cyberpunk Image Studio · v2.0</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="badge live">SYSTÉM ONLINE</span>
+    <span class="badge" id="badge-render">RENDER: 0ms</span>
+    <button class="btn tiny" onclick="openModal('info')">ⓘ Info</button>
+    <button class="btn tiny" onclick="openModal('shortcuts')">⌨ Skratky</button>
+    <a href="/" class="back-btn">← Späť na portál</a>
+  </div>
+</header>
+
+<div class="app">
+  <!-- LEFT: Controls -->
+  <aside class="panel">
+    <div class="tabs">
+      <div class="tab active" data-tab="effects">Efekty</div>
+      <div class="tab" data-tab="presets">Predvoľby</div>
+      <div class="tab" data-tab="advanced">Pokročilé</div>
+    </div>
+
+    <!-- EFFECTS TAB -->
+    <div class="tab-content active" id="tab-effects">
+      <div class="panel-title">Základné úpravy</div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Jas</label><span class="val" id="v-brightness">100%</span></div>
+        <input type="range" min="0" max="200" value="100" data-fx="brightness">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Kontrast</label><span class="val" id="v-contrast">100%</span></div>
+        <input type="range" min="0" max="200" value="100" data-fx="contrast">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Sýtosť</label><span class="val" id="v-saturate">100%</span></div>
+        <input type="range" min="0" max="300" value="100" data-fx="saturate">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Posun odtieňa</label><span class="val" id="v-hue">0°</span></div>
+        <input type="range" min="0" max="360" value="0" data-fx="hue">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Rozostrenie</label><span class="val" id="v-blur">0px</span></div>
+        <input type="range" min="0" max="20" value="0" step="0.1" data-fx="blur">
+      </div>
+
+      <div class="panel-title" style="margin-top:18px">Neon FX</div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Sépia</label><span class="val" id="v-sepia">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-fx="sepia">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Inverzia</label><span class="val" id="v-invert">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-fx="invert">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Vinetácia</label><span class="val" id="v-vignette">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-fx="vignette">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Šum</label><span class="val" id="v-noise">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-fx="noise">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Skenovacie čiary</label><span class="val" id="v-scanlines">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-fx="scanlines">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>RGB Glitch</label><span class="val" id="v-glitch">0%</span></div>
+        <input type="range" min="0" max="100" value="0" data-fx="glitch">
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Pixelizácia</label><span class="val" id="v-pixelate">1px</span></div>
+        <input type="range" min="1" max="40" value="1" data-fx="pixelate">
+      </div>
+
+      <div class="panel-title" style="margin-top:18px">Tónovanie</div>
+      <label style="font-size:12px;color:var(--muted)">Farba neonu</label>
+      <div class="color-swatches" id="tint-swatches">
+        <button class="swatch-btn active" data-tint="" style="background:linear-gradient(45deg,#333,#666)" title="Žiadna"></button>
+        <button class="swatch-btn" data-tint="#ff2d95" style="background:#ff2d95;color:#ff2d95"></button>
+        <button class="swatch-btn" data-tint="#00f0ff" style="background:#00f0ff;color:#00f0ff"></button>
+        <button class="swatch-btn" data-tint="#a855ff" style="background:#a855ff;color:#a855ff"></button>
+        <button class="swatch-btn" data-tint="#39ff9b" style="background:#39ff9b;color:#39ff9b"></button>
+        <button class="swatch-btn" data-tint="#ffd84a" style="background:#ffd84a;color:#ffd84a"></button>
+        <button class="swatch-btn" data-tint="#ff5722" style="background:#ff5722;color:#ff5722"></button>
+      </div>
+      <div class="slider-group" style="margin-top:10px">
+        <div class="slider-head"><label>Intenzita tónu</label><span class="val" id="v-tintAmount">30%</span></div>
+        <input type="range" min="0" max="100" value="30" data-fx="tintAmount">
+      </div>
+
+      <div class="panel-title" style="margin-top:18px">Transformácia</div>
+      <div class="btn-row">
+        <button class="btn tiny" onclick="rotate(-90)">↺ -90°</button>
+        <button class="btn tiny" onclick="rotate(90)">↻ +90°</button>
+        <button class="btn tiny" onclick="flip('h')">↔ Horiz.</button>
+        <button class="btn tiny" onclick="flip('v')">↕ Vert.</button>
+      </div>
+    </div>
+
+    <!-- PRESETS TAB -->
+    <div class="tab-content" id="tab-presets">
+      <div class="panel-title">Cyberpunk predvoľby</div>
+      <div class="preset-grid" id="preset-grid"></div>
+      <div class="panel-title" style="margin-top:18px">Akcie</div>
+      <div class="btn-row">
+        <button class="btn" onclick="randomize()">🎲 Náhodné</button>
+        <button class="btn" onclick="reset()">⟲ Reset</button>
+      </div>
+    </div>
+
+    <!-- ADVANCED TAB -->
+    <div class="tab-content" id="tab-advanced">
+      <div class="panel-title">Orezanie</div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Pomer strán</label></div>
+        <select class="select-input" id="aspect">
+          <option value="free">Voľný</option>
+          <option value="1:1">1:1 Štvorec</option>
+          <option value="16:9">16:9 Široký</option>
+          <option value="9:16">9:16 Príbeh</option>
+          <option value="4:3">4:3 Klasický</option>
+          <option value="3:4">3:4 Portrét</option>
+        </select>
+      </div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Mierka</label><span class="val" id="v-zoom">100%</span></div>
+        <input type="range" min="50" max="200" value="100" data-fx="zoom">
+      </div>
+
+      <div class="panel-title" style="margin-top:18px">Vodoznak / Text</div>
+      <input class="text-input" id="watermark-text" placeholder="Napíš text..." maxlength="40">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <select class="select-input" id="watermark-pos">
+          <option value="br">Vpravo dole</option>
+          <option value="bl">Vľavo dole</option>
+          <option value="tr">Vpravo hore</option>
+          <option value="tl">Vľavo hore</option>
+          <option value="center">Stred</option>
+        </select>
+        <select class="select-input" id="watermark-color">
+          <option value="#ffffff">Biela</option>
+          <option value="#ff2d95">Pink</option>
+          <option value="#00f0ff">Cyan</option>
+          <option value="#39ff9b">Green</option>
+        </select>
+      </div>
+      <div class="slider-group" style="margin-top:8px">
+        <div class="slider-head"><label>Veľkosť textu</label><span class="val" id="v-wmsize">24px</span></div>
+        <input type="range" min="10" max="80" value="24" data-fx="wmsize">
+      </div>
+
+      <div class="panel-title" style="margin-top:18px">Rámik</div>
+      <div class="slider-group">
+        <div class="slider-head"><label>Hrúbka</label><span class="val" id="v-frame">0px</span></div>
+        <input type="range" min="0" max="60" value="0" data-fx="frame">
+      </div>
+      <div class="color-swatches" id="frame-swatches">
+        <button class="swatch-btn active" data-frame="#ff2d95" style="background:#ff2d95"></button>
+        <button class="swatch-btn" data-frame="#00f0ff" style="background:#00f0ff"></button>
+        <button class="swatch-btn" data-frame="#a855ff" style="background:#a855ff"></button>
+        <button class="swatch-btn" data-frame="#39ff9b" style="background:#39ff9b"></button>
+        <button class="swatch-btn" data-frame="#ffffff" style="background:#fff"></button>
+        <button class="swatch-btn" data-frame="#000000" style="background:#000"></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER: Stage -->
+  <main>
+    <div class="panel" style="padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+        <div class="btn-row">
+          <button class="btn primary" onclick="document.getElementById('file-input').click()">📁 Načítať obrázok</button>
+          <input type="file" id="file-input" accept="image/*" hidden multiple>
+          <button class="btn" onclick="undo()" id="btn-undo" disabled>↶ Späť</button>
+          <button class="btn" onclick="redo()" id="btn-redo" disabled>↷ Vpred</button>
+          <button class="btn" id="btn-compare">👁 Porovnať</button>
+        </div>
+        <div class="btn-row">
+          <select class="select-input" id="export-format" style="width:auto">
+            <option value="png">PNG</option>
+            <option value="jpeg">JPEG</option>
+            <option value="webp">WebP</option>
+          </select>
+          <button class="btn" onclick="copyToClipboard()">📋 Kopírovať</button>
+          <button class="btn primary" onclick="download()">⬇ Stiahnuť</button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="drop-hint" id="drop-hint">
+          <div class="icon">⬆</div>
+          <h2>NAHRAJ OBRÁZOK</h2>
+          <p>Pretiahni súbor sem alebo klikni na "Načítať obrázok"</p>
+          <p style="font-size:11px;margin-top:10px">Podporované: PNG, JPG, WebP, GIF</p>
+        </div>
+        <div class="compare-wrap" id="compare-wrap" style="display:none">
+          <canvas id="canvas"></canvas>
+          <div class="compare-bar" id="compare-bar" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <span id="fb-status">Pripravené · Nahraj obrázok pre začiatok</span>
+        <span>NEON FX LAB · 100% lokálne spracovanie</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT: Stats / Layers -->
+  <aside class="panel">
+    <div class="panel-title">Štatistiky</div>
+    <div class="stat-grid">
+      <div class="stat"><div class="k">Rozmer</div><div class="v" id="s-dim">—</div></div>
+      <div class="stat"><div class="k">Veľkosť</div><div class="v" id="s-size">—</div></div>
+      <div class="stat"><div class="k">Render</div><div class="v" id="s-render">0ms</div></div>
+      <div class="stat"><div class="k">Filtre</div><div class="v" id="s-filters">0</div></div>
+    </div>
+
+    <div class="panel-title">Histogram</div>
+    <canvas class="histogram" id="histogram" width="300" height="80"></canvas>
+
+    <div class="panel-title" style="margin-top:14px">Galéria (<span id="lay-count">0</span>)</div>
+    <div class="layer-list" id="layer-list">
+      <div style="font-size:11px;color:var(--muted);text-align:center;padding:14px">Žiadne obrázky</div>
+    </div>
+
+    <div class="panel-title" style="margin-top:14px">Profily</div>
+    <div class="btn-row">
+      <button class="btn tiny" style="flex:1" onclick="saveProfile()">💾 Uložiť</button>
+      <button class="btn tiny" style="flex:1" onclick="loadProfile()">📂 Načítať</button>
+    </div>
+    <div style="font-size:10px;color:var(--muted);margin-top:8px;font-family:'JetBrains Mono',monospace">
+      Ulož aktuálne nastavenia ako profil v lokálnom úložisku.
+    </div>
+  </aside>
+</div>
+
+<!-- Modals -->
+<div class="modal-bg" id="modal-info" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h2>NEON FX LAB</h2>
+    <p>Profesionálne cyberpunk štúdio na úpravu obrázkov priamo v prehliadači. Všetko spracovanie prebieha lokálne — tvoje obrázky neopustia tvoje zariadenie.</p>
+    <h3>Funkcie</h3>
+    <ul>
+      <li>14+ vizuálnych efektov v reálnom čase</li>
+      <li>10 cyberpunk predvolieb</li>
+      <li>História s 30 krokmi (Späť/Vpred)</li>
+      <li>Galéria viacerých obrázkov</li>
+      <li>Pixelizácia, RGB glitch, skenovacie čiary</li>
+      <li>Vodoznak s nastaviteľnou pozíciou a farbou</li>
+      <li>Neonový rámik v 6 farbách</li>
+      <li>Histogram v reálnom čase</li>
+      <li>Export PNG / JPEG / WebP</li>
+      <li>Ukladanie profilov do lokálneho úložiska</li>
+      <li>Porovnanie pred/po so slider-om</li>
+    </ul>
+    <div style="text-align:right;margin-top:18px"><button class="btn primary" onclick="closeModal()">Zavrieť</button></div>
+  </div>
+</div>
+<div class="modal-bg" id="modal-shortcuts" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h2>Klávesové skratky</h2>
+    <ul style="list-style:none;padding:0">
+      <li style="margin:8px 0"><span class="kbd">Ctrl</span> + <span class="kbd">Z</span> — Späť</li>
+      <li style="margin:8px 0"><span class="kbd">Ctrl</span> + <span class="kbd">Y</span> — Vpred</li>
+      <li style="margin:8px 0"><span class="kbd">Ctrl</span> + <span class="kbd">S</span> — Stiahnuť</li>
+      <li style="margin:8px 0"><span class="kbd">Ctrl</span> + <span class="kbd">C</span> — Kopírovať do schránky</li>
+      <li style="margin:8px 0"><span class="kbd">R</span> — Reset všetkých efektov</li>
+      <li style="margin:8px 0"><span class="kbd">Space</span> — Drž pre zobrazenie originálu</li>
+      <li style="margin:8px 0"><span class="kbd">?</span> — Otvoriť skratky</li>
+    </ul>
+    <div style="text-align:right;margin-top:18px"><button class="btn primary" onclick="closeModal()">Zavrieť</button></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+/* ---------- State ---------- */
+const state = {
+  images: [],  // {id, name, img, dataUrl, size}
+  active: -1,
+  fx: {
+    brightness:100, contrast:100, saturate:100, hue:0, blur:0,
+    sepia:0, invert:0, vignette:0, noise:0, scanlines:0, glitch:0, pixelate:1,
+    tint:'', tintAmount:30,
+    rotation:0, flipH:false, flipV:false, zoom:100,
+    aspect:'free',
+    watermark:'', wmpos:'br', wmcolor:'#ffffff', wmsize:24,
+    frame:0, frameColor:'#ff2d95',
+  },
+  history:[], future:[], showOriginal:false,
+};
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const histCanvas = document.getElementById('histogram');
+const histCtx = histCanvas.getContext('2d');
+
+/* ---------- Presets ---------- */
+const PRESETS = [
+  {n:'Cyberpunk', c:'linear-gradient(90deg,#ff2d95,#00f0ff)', fx:{contrast:140,saturate:170,hue:280,tint:'#ff2d95',tintAmount:25,vignette:30,scanlines:15}},
+  {n:'Vaporwave', c:'linear-gradient(90deg,#ff71ce,#01cdfe)', fx:{saturate:140,hue:300,tint:'#a855ff',tintAmount:35,brightness:110}},
+  {n:'Matrix', c:'linear-gradient(90deg,#003b00,#39ff9b)', fx:{saturate:200,hue:120,tint:'#39ff9b',tintAmount:40,scanlines:30,contrast:130}},
+  {n:'Noir', c:'linear-gradient(90deg,#000,#666)', fx:{saturate:0,contrast:130,vignette:50,brightness:95}},
+  {n:'Sépia', c:'linear-gradient(90deg,#704214,#d4a574)', fx:{sepia:80,contrast:110,vignette:25}},
+  {n:'Synthwave', c:'linear-gradient(90deg,#ff006e,#8338ec)', fx:{saturate:160,contrast:120,tint:'#ff2d95',tintAmount:30,scanlines:20,vignette:35}},
+  {n:'VHS', c:'linear-gradient(90deg,#ff0080,#7928ca)', fx:{saturate:130,glitch:30,scanlines:40,noise:15,contrast:115}},
+  {n:'Glitch', c:'linear-gradient(90deg,#f0f,#0ff)', fx:{glitch:60,saturate:200,contrast:140,noise:20}},
+  {n:'Pixel', c:'linear-gradient(90deg,#ff5722,#ffd84a)', fx:{pixelate:8,saturate:140,contrast:120}},
+  {n:'Acid', c:'linear-gradient(90deg,#39ff14,#ff00ff)', fx:{hue:90,saturate:250,contrast:140,tint:'#39ff9b',tintAmount:20}},
+  {n:'Cool Blue', c:'linear-gradient(90deg,#0c2340,#5cbdb9)', fx:{tint:'#00f0ff',tintAmount:30,brightness:105,contrast:115}},
+  {n:'Inferno', c:'linear-gradient(90deg,#ff5722,#c44569)', fx:{tint:'#ff5722',tintAmount:35,saturate:160,contrast:130,vignette:40}},
+];
+
+function renderPresets(){
+  const g = document.getElementById('preset-grid');
+  g.innerHTML = PRESETS.map((p,i)=>`<div class="preset" data-i="${i}"><div class="swatch" style="background:${p.c}"></div>${p.n}</div>`).join('');
+  g.querySelectorAll('.preset').forEach(el=>{
+    el.onclick = ()=>applyPreset(parseInt(el.dataset.i));
+  });
+}
+function applyPreset(i){
+  pushHistory();
+  reset(false);
+  Object.assign(state.fx, PRESETS[i].fx);
+  syncControls();
+  render();
+  toast(`Predvoľba: ${PRESETS[i].n}`);
+}
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('tab-'+t.dataset.tab).classList.add('active');
+  };
+});
+
+/* ---------- File loading ---------- */
+document.getElementById('file-input').addEventListener('change', e=>{
+  Array.from(e.target.files).forEach(loadFile);
+});
+const stage = document.getElementById('stage');
+['dragenter','dragover'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();stage.style.background='rgba(255,45,149,0.1)'}));
+['dragleave','drop'].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();stage.style.background=''}));
+stage.addEventListener('drop',e=>{e.preventDefault();Array.from(e.dataTransfer.files).forEach(loadFile)});
+
+function loadFile(file){
+  if(!file.type.startsWith('image/'))return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const id = Date.now()+Math.random();
+      state.images.push({id,name:file.name,img,dataUrl:ev.target.result,size:file.size});
+      setActive(state.images.length-1);
+      renderLayers();
+      toast(`Načítané: ${file.name}`);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function setActive(i){
+  state.active = i;
+  document.getElementById('drop-hint').style.display = i<0?'block':'none';
+  document.getElementById('compare-wrap').style.display = i<0?'none':'inline-block';
+  if(i>=0){
+    const im = state.images[i];
+    document.getElementById('s-dim').textContent = `${im.img.width}×${im.img.height}`;
+    document.getElementById('s-size').textContent = formatSize(im.size);
+    render();
+  }
+  renderLayers();
+}
+
+function renderLayers(){
+  const list = document.getElementById('layer-list');
+  document.getElementById('lay-count').textContent = state.images.length;
+  if(!state.images.length){list.innerHTML='<div style="font-size:11px;color:var(--muted);text-align:center;padding:14px">Žiadne obrázky</div>';return}
+  list.innerHTML = state.images.map((im,i)=>`
+    <div class="layer ${i===state.active?'active':''}" data-i="${i}">
+      <div class="thumb" style="background-image:url('${im.dataUrl}')"></div>
+      <div class="info">
+        <div class="name">${im.name}</div>
+        <div class="meta">${im.img.width}×${im.img.height} · ${formatSize(im.size)}</div>
+      </div>
+      <button data-act="del" data-i="${i}" title="Odstrániť">✕</button>
+    </div>
+  `).join('');
+  list.querySelectorAll('.layer').forEach(el=>{
+    el.onclick = e=>{
+      if(e.target.dataset.act==='del'){
+        e.stopPropagation();
+        state.images.splice(parseInt(e.target.dataset.i),1);
+        if(!state.images.length)setActive(-1);
+        else setActive(Math.min(state.active,state.images.length-1));
+        return;
+      }
+      setActive(parseInt(el.dataset.i));
+    };
+  });
+}
+
+/* ---------- Render ---------- */
+function render(){
+  if(state.active<0)return;
+  const t0 = performance.now();
+  const im = state.images[state.active].img;
+  const fx = state.fx;
+
+  const rotated = fx.rotation%180!==0;
+  const w = rotated?im.height:im.width;
+  const h = rotated?im.width:im.height;
+  const z = fx.zoom/100;
+  canvas.width = w*z;
+  canvas.height = h*z;
+
+  ctx.save();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Build CSS filter
+  if(state.showOriginal){
+    ctx.filter='none';
+  } else {
+    ctx.filter = `brightness(${fx.brightness}%) contrast(${fx.contrast}%) saturate(${fx.saturate}%) hue-rotate(${fx.hue}deg) blur(${fx.blur}px) sepia(${fx.sepia}%) invert(${fx.invert}%)`;
+  }
+
+  ctx.translate(canvas.width/2, canvas.height/2);
+  ctx.rotate(fx.rotation*Math.PI/180);
+  ctx.scale(fx.flipH?-1:1, fx.flipV?-1:1);
+  ctx.scale(z,z);
+  ctx.drawImage(im, -im.width/2, -im.height/2);
+  ctx.restore();
+
+  if(!state.showOriginal){
+    // Pixelate
+    if(fx.pixelate>1){
+      const tmp = document.createElement('canvas');
+      const sw = Math.max(1, Math.floor(canvas.width/fx.pixelate));
+      const sh = Math.max(1, Math.floor(canvas.height/fx.pixelate));
+      tmp.width=sw; tmp.height=sh;
+      tmp.getContext('2d').drawImage(canvas,0,0,sw,sh);
+      ctx.imageSmoothingEnabled=false;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(tmp,0,0,canvas.width,canvas.height);
+      ctx.imageSmoothingEnabled=true;
+    }
+    // RGB Glitch
+    if(fx.glitch>0){
+      const off = fx.glitch/8;
+      ctx.globalCompositeOperation='screen';
+      ctx.globalAlpha=0.5;
+      ctx.drawImage(canvas, off, 0);
+      ctx.globalCompositeOperation='multiply';
+      ctx.fillStyle='rgba(255,0,150,0.15)';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=1;
+    }
+    // Tint
+    if(fx.tint && fx.tintAmount>0){
+      ctx.globalCompositeOperation='soft-light';
+      ctx.fillStyle = fx.tint;
+      ctx.globalAlpha = fx.tintAmount/100;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.globalAlpha=1;
+      ctx.globalCompositeOperation='source-over';
+    }
+    // Scanlines
+    if(fx.scanlines>0){
+      ctx.globalCompositeOperation='multiply';
+      ctx.fillStyle=`rgba(0,0,0,${fx.scanlines/200})`;
+      for(let y=0;y<canvas.height;y+=3) ctx.fillRect(0,y,canvas.width,1);
+      ctx.globalCompositeOperation='source-over';
+    }
+    // Noise
+    if(fx.noise>0){
+      const data = ctx.getImageData(0,0,canvas.width,canvas.height);
+      const amt = fx.noise*1.2;
+      for(let i=0;i<data.data.length;i+=4){
+        const n = (Math.random()-0.5)*amt;
+        data.data[i]+=n;data.data[i+1]+=n;data.data[i+2]+=n;
+      }
+      ctx.putImageData(data,0,0);
+    }
+    // Vignette
+    if(fx.vignette>0){
+      const g = ctx.createRadialGradient(canvas.width/2,canvas.height/2,canvas.width*0.3,canvas.width/2,canvas.height/2,canvas.width*0.75);
+      g.addColorStop(0,'rgba(0,0,0,0)');
+      g.addColorStop(1,`rgba(0,0,0,${fx.vignette/100})`);
+      ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+    // Frame
+    if(fx.frame>0){
+      ctx.strokeStyle = fx.frameColor;
+      ctx.lineWidth = fx.frame;
+      ctx.shadowColor = fx.frameColor;
+      ctx.shadowBlur = fx.frame*1.5;
+      ctx.strokeRect(fx.frame/2,fx.frame/2,canvas.width-fx.frame,canvas.height-fx.frame);
+      ctx.shadowBlur=0;
+    }
+    // Watermark
+    if(fx.watermark){
+      ctx.font = `bold ${fx.wmsize}px 'Orbitron', sans-serif`;
+      ctx.fillStyle = fx.wmcolor;
+      ctx.shadowColor = fx.wmcolor;
+      ctx.shadowBlur = 12;
+      const m = ctx.measureText(fx.watermark);
+      const pad = 20;
+      let x=pad,y=fx.wmsize+pad;
+      if(fx.wmpos==='br'){x=canvas.width-m.width-pad;y=canvas.height-pad}
+      if(fx.wmpos==='bl'){x=pad;y=canvas.height-pad}
+      if(fx.wmpos==='tr'){x=canvas.width-m.width-pad;y=fx.wmsize+pad}
+      if(fx.wmpos==='center'){x=(canvas.width-m.width)/2;y=canvas.height/2}
+      ctx.fillText(fx.watermark,x,y);
+      ctx.shadowBlur=0;
+    }
+  }
+
+  const dt = Math.round(performance.now()-t0);
+  document.getElementById('s-render').textContent = dt+'ms';
+  document.getElementById('badge-render').textContent = `RENDER: ${dt}ms`;
+  document.getElementById('s-filters').textContent = countActiveFilters();
+  document.getElementById('fb-status').textContent = state.showOriginal?'Zobrazujem originál':`Aktívne filtre: ${countActiveFilters()} · Posledný render: ${dt}ms`;
+
+  drawHistogram();
+}
+
+function countActiveFilters(){
+  const def = {brightness:100,contrast:100,saturate:100,hue:0,blur:0,sepia:0,invert:0,vignette:0,noise:0,scanlines:0,glitch:0,pixelate:1,tintAmount:0,frame:0};
+  let n = 0;
+  for(const k in def) if((state.fx[k]||0) !== def[k]) n++;
+  if(state.fx.tint) n++;
+  if(state.fx.watermark) n++;
+  return n;
+}
+
+function drawHistogram(){
+  if(state.active<0){histCtx.clearRect(0,0,300,80);return}
+  const data = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  const r=new Array(256).fill(0),g=new Array(256).fill(0),b=new Array(256).fill(0);
+  for(let i=0;i<data.length;i+=16){r[data[i]]++;g[data[i+1]]++;b[data[i+2]]++}
+  const max = Math.max(...r,...g,...b);
+  histCtx.clearRect(0,0,300,80);
+  function plot(arr,color){
+    histCtx.beginPath();
+    histCtx.moveTo(0,80);
+    for(let i=0;i<256;i++){
+      histCtx.lineTo(i*300/255, 80 - (arr[i]/max)*78);
+    }
+    histCtx.lineTo(300,80);
+    histCtx.closePath();
+    histCtx.fillStyle=color;
+    histCtx.fill();
+  }
+  plot(r,'rgba(255,45,149,0.5)');
+  plot(g,'rgba(57,255,155,0.5)');
+  plot(b,'rgba(0,240,255,0.5)');
+}
+
+/* ---------- Controls binding ---------- */
+function syncControls(){
+  document.querySelectorAll('input[type=range][data-fx]').forEach(inp=>{
+    inp.value = state.fx[inp.dataset.fx];
+  });
+  updateLabels();
+  document.querySelectorAll('#tint-swatches .swatch-btn').forEach(b=>b.classList.toggle('active',b.dataset.tint===state.fx.tint));
+  document.querySelectorAll('#frame-swatches .swatch-btn').forEach(b=>b.classList.toggle('active',b.dataset.frame===state.fx.frameColor));
+}
+function updateLabels(){
+  const f = state.fx;
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  set('v-brightness',f.brightness+'%');set('v-contrast',f.contrast+'%');set('v-saturate',f.saturate+'%');
+  set('v-hue',f.hue+'°');set('v-blur',f.blur+'px');set('v-sepia',f.sepia+'%');set('v-invert',f.invert+'%');
+  set('v-vignette',f.vignette+'%');set('v-noise',f.noise+'%');set('v-scanlines',f.scanlines+'%');
+  set('v-glitch',f.glitch+'%');set('v-pixelate',f.pixelate+'px');set('v-tintAmount',f.tintAmount+'%');
+  set('v-zoom',f.zoom+'%');set('v-wmsize',f.wmsize+'px');set('v-frame',f.frame+'px');
+}
+
+document.querySelectorAll('input[type=range][data-fx]').forEach(inp=>{
+  let scheduled=false;
+  inp.addEventListener('input',()=>{
+    state.fx[inp.dataset.fx] = parseFloat(inp.value);
+    updateLabels();
+    if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;render()})}
+  });
+  inp.addEventListener('change',()=>pushHistory());
+});
+
+document.querySelectorAll('#tint-swatches .swatch-btn').forEach(b=>{
+  b.onclick=()=>{
+    state.fx.tint = b.dataset.tint;
+    document.querySelectorAll('#tint-swatches .swatch-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    pushHistory();render();
+  };
+});
+document.querySelectorAll('#frame-swatches .swatch-btn').forEach(b=>{
+  b.onclick=()=>{
+    state.fx.frameColor = b.dataset.frame;
+    document.querySelectorAll('#frame-swatches .swatch-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    render();
+  };
+});
+
+['watermark-text','watermark-pos','watermark-color','aspect','export-format'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',e=>{
+    if(id==='watermark-text')state.fx.watermark=e.target.value;
+    if(id==='watermark-pos')state.fx.wmpos=e.target.value;
+    if(id==='watermark-color')state.fx.wmcolor=e.target.value;
+    if(id==='aspect')state.fx.aspect=e.target.value;
+    render();
+  });
+});
+
+/* ---------- Transform ---------- */
+function rotate(deg){state.fx.rotation = (state.fx.rotation+deg+360)%360; pushHistory(); render(); toast('Otočené')}
+function flip(axis){if(axis==='h')state.fx.flipH=!state.fx.flipH;else state.fx.flipV=!state.fx.flipV; pushHistory(); render(); toast('Preklopené')}
+
+/* ---------- Reset/Random ---------- */
+function reset(doToast=true){
+  Object.assign(state.fx,{
+    brightness:100,contrast:100,saturate:100,hue:0,blur:0,
+    sepia:0,invert:0,vignette:0,noise:0,scanlines:0,glitch:0,pixelate:1,
+    tint:'',tintAmount:30,zoom:100,frame:0
+  });
+  syncControls();render();
+  if(doToast)toast('Resetované');
+}
+function randomize(){
+  pushHistory();
+  state.fx.brightness=80+Math.random()*60;
+  state.fx.contrast=80+Math.random()*80;
+  state.fx.saturate=Math.random()*250;
+  state.fx.hue=Math.random()*360;
+  state.fx.vignette=Math.random()*60;
+  state.fx.scanlines=Math.random()*40;
+  state.fx.glitch=Math.random()*40;
+  const tints=['','#ff2d95','#00f0ff','#a855ff','#39ff9b'];
+  state.fx.tint=tints[Math.floor(Math.random()*tints.length)];
+  state.fx.tintAmount=Math.random()*50;
+  syncControls();render();
+  toast('🎲 Náhodný mix');
+}
+
+/* ---------- History ---------- */
+function pushHistory(){
+  state.history.push(JSON.parse(JSON.stringify(state.fx)));
+  if(state.history.length>30)state.history.shift();
+  state.future=[];
+  updateHistoryButtons();
+}
+function undo(){
+  if(!state.history.length)return;
+  state.future.push(JSON.parse(JSON.stringify(state.fx)));
+  Object.assign(state.fx, state.history.pop());
+  syncControls();render();updateHistoryButtons();toast('↶ Späť');
+}
+function redo(){
+  if(!state.future.length)return;
+  state.history.push(JSON.parse(JSON.stringify(state.fx)));
+  Object.assign(state.fx, state.future.pop());
+  syncControls();render();updateHistoryButtons();toast('↷ Vpred');
+}
+function updateHistoryButtons(){
+  document.getElementById('btn-undo').disabled = !state.history.length;
+  document.getElementById('btn-redo').disabled = !state.future.length;
+}
+
+/* ---------- Compare ---------- */
+const compareBtn = document.getElementById('btn-compare');
+compareBtn.addEventListener('mousedown',()=>{state.showOriginal=true;render()});
+compareBtn.addEventListener('mouseup',()=>{state.showOriginal=false;render()});
+compareBtn.addEventListener('mouseleave',()=>{if(state.showOriginal){state.showOriginal=false;render()}});
+
+/* ---------- Export ---------- */
+function download(){
+  if(state.active<0){toast('Nahraj najprv obrázok');return}
+  const fmt = document.getElementById('export-format').value;
+  const mime = fmt==='png'?'image/png':fmt==='jpeg'?'image/jpeg':'image/webp';
+  const url = canvas.toDataURL(mime, 0.92);
+  const a = document.createElement('a');
+  a.href=url;a.download=`neonfx-${Date.now()}.${fmt}`;a.click();
+  toast(`⬇ Stiahnuté ako ${fmt.toUpperCase()}`);
+}
+async function copyToClipboard(){
+  if(state.active<0){toast('Nahraj najprv obrázok');return}
+  try{
+    canvas.toBlob(async blob=>{
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      toast('📋 Skopírované do schránky');
+    });
+  }catch(e){toast('❌ Schránka nedostupná')}
+}
+
+/* ---------- Profiles ---------- */
+function saveProfile(){
+  const name = prompt('Názov profilu:','Môj profil');
+  if(!name)return;
+  const all = JSON.parse(localStorage.getItem('neonfx-profiles')||'{}');
+  all[name] = state.fx;
+  localStorage.setItem('neonfx-profiles', JSON.stringify(all));
+  toast(`💾 Profil "${name}" uložený`);
+}
+function loadProfile(){
+  const all = JSON.parse(localStorage.getItem('neonfx-profiles')||'{}');
+  const names = Object.keys(all);
+  if(!names.length){toast('Žiadne uložené profily');return}
+  const name = prompt('Načítať profil:\n'+names.map((n,i)=>`${i+1}. ${n}`).join('\n')+'\n\nNapíš názov:', names[0]);
+  if(!name||!all[name])return;
+  pushHistory();
+  Object.assign(state.fx, all[name]);
+  syncControls();render();
+  toast(`📂 Načítaný "${name}"`);
+}
+
+/* ---------- Modal ---------- */
+function openModal(id){document.getElementById('modal-'+id).classList.add('show')}
+function closeModal(){document.querySelectorAll('.modal-bg').forEach(m=>m.classList.remove('show'))}
+
+/* ---------- Toast ---------- */
+function toast(msg){
+  const el = document.createElement('div');
+  el.className='toast';el.textContent=msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(120%)';el.style.transition='all .3s';setTimeout(()=>el.remove(),300)},2200);
+}
+
+/* ---------- Utils ---------- */
+function formatSize(b){if(b<1024)return b+'B';if(b<1024*1024)return (b/1024).toFixed(1)+'KB';return (b/1024/1024).toFixed(2)+'MB'}
+
+/* ---------- Keyboard ---------- */
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}
+  else if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='Z'))){e.preventDefault();redo()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();download()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='c'){e.preventDefault();copyToClipboard()}
+  else if(e.key==='r'||e.key==='R'){if(!e.ctrlKey&&!e.metaKey){reset()}}
+  else if(e.key===' '){e.preventDefault();state.showOriginal=true;render()}
+  else if(e.key==='?'){openModal('shortcuts')}
+  else if(e.key==='Escape'){closeModal()}
+});
+document.addEventListener('keyup',e=>{
+  if(e.key===' '){state.showOriginal=false;render()}
+});
+
+/* ---------- Init ---------- */
+renderPresets();
+syncControls();
+toast('🚀 NEON FX LAB pripravený');
+</script>
+</body>
+</html>
